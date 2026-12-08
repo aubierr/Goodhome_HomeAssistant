@@ -223,6 +223,37 @@ async def test_late_disconnect_of_previous_connection_is_ignored(hass, radiator)
     assert client._client is None
 
 
+def _cut_during_writes(client, radiator, cuts):
+    """Le radiateur coupe après le premier morceau d'un message, « cuts » fois."""
+    write = radiator.write_gatt_char
+
+    async def _write(uuid, data, response):
+        nonlocal cuts
+        await write(uuid, data, response)
+        if cuts:
+            cuts -= 1
+            radiator.is_connected = False
+            radiator._decoder = FrameDecoder()  # Le message à moitié reçu est perdu
+            client._on_disconnect(radiator)
+
+    radiator.write_gatt_char = _write
+
+
+async def test_disconnect_during_a_write_is_retried(hass, radiator):
+    client = GoodHomeBleClient(hass, ADDRESS, SERIAL)
+    _cut_during_writes(client, radiator, 1)
+    with patch("custom_components.goodhome.ble_client.RETRY_DELAY", 0):
+        devices = await client.async_get_devices()
+    assert devices[SERIAL]["connected"] is True
+
+
+async def test_disconnect_during_every_write_raises_a_bluetooth_error(hass, radiator):
+    client = GoodHomeBleClient(hass, ADDRESS, SERIAL)
+    _cut_during_writes(client, radiator, 100)
+    with patch("custom_components.goodhome.ble_client.RETRY_DELAY", 0), pytest.raises(GoodHomeBleError):
+        await client.async_get_devices()
+
+
 async def _async_setup_local(hass, entry):
     """Installer l'entrée puis attendre la première lecture, qui se fait en tâche de fond."""
     assert await hass.config_entries.async_setup(entry.entry_id)

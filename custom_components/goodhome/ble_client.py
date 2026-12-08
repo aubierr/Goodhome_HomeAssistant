@@ -636,13 +636,17 @@ class GoodHomeBleClient:
             raise GoodHomeBleError(f"Bluetooth error with radiator {self.address}: {err}") from err
         finally:
             self._replies.pop(cmd_id, None)
+            if reply.done() and not reply.cancelled():
+                reply.exception()  # Coupure pendant l'envoi : erreur déjà signalée par l'écriture
 
     async def _async_write(self, frame: bytes) -> None:
-        if self._client is None:
-            raise GoodHomeBleError(f"Not connected to radiator {self.address}")
         async with self._write_lock:
+            client = self._client
             for chunk in split_chunks(frame):
-                await self._client.write_gatt_char(WRITE_UUID, chunk, response=False)
+                # Le radiateur peut couper entre deux morceaux : _on_disconnect vide alors _client
+                if client is None or client is not self._client:
+                    raise GoodHomeBleError(f"Not connected to radiator {self.address}")
+                await client.write_gatt_char(WRITE_UUID, chunk, response=False)
                 await asyncio.sleep(CHUNK_DELAY)
 
     async def _async_ack(self, counter: bytes, *, valid: bool = True) -> None:
