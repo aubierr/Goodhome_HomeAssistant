@@ -5,6 +5,11 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.3.2] - 2026-12-08
+
+### Corrigé
+- 🐛 Bluetooth local : quand le radiateur coupait la connexion pendant l'envoi d'un message, la relecture plantait (`'NoneType' object has no attribute 'write_gatt_char'`). La coupure est maintenant traitée comme une erreur Bluetooth, avec reconnexion et nouvel essai
+
 ## [2.3.1] - 2026-11-16
 
 Aucun changement de code par rapport à 2.3.0 : cette version ajoute seulement les tests automatiques sur GitHub.
