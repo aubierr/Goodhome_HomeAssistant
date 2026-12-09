@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.3.4] - 2026-12-09
+
+### Modifié
+- ⚡ Performances : une entité ne réécrit plus son état quand les données de son radiateur n'ont pas changé (relecture du cloud sans changement, événement temps réel d'un autre radiateur). Le compteur d'énergie, qui suit le temps, est exclu. Une relecture échouée ou un changement de données mettent toujours les entités à jour
+- ⚡ Performances : les entités lisent directement l'état du radiateur au lieu d'en recopier le dictionnaire à chaque accès, sauf pendant une commande en attente de confirmation
+
 ## [2.3.3] - 2026-12-09
 
 ### Modifié
