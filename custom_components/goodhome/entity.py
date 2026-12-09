@@ -61,6 +61,9 @@ class GoodHomeEntity(CoordinatorEntity[GoodHomeCoordinator]):
     """
 
     _attr_has_entity_name = True
+    # Ne pas réécrire l'état quand les données de ce radiateur n'ont pas changé (relecture
+    # 304, événement d'un autre radiateur). À désactiver si l'état dépend aussi du temps.
+    _skip_unchanged_update = True
 
     def __init__(self, coordinator: GoodHomeCoordinator, device_id: str, unique_id: str):
         """Initialiser l'entité."""
@@ -68,6 +71,18 @@ class GoodHomeEntity(CoordinatorEntity[GoodHomeCoordinator]):
         self._device_id = device_id
         self._attr_unique_id = unique_id
         self._pending = {}  # Champs de « state » envoyés mais pas encore confirmés
+        self._last_seen = None  # (données du radiateur, relecture réussie) de la dernière mise à jour
+
+    @callback
+    def _handle_coordinator_update(self):
+        # L'état ne dépend que de ces deux valeurs et des valeurs en attente, dont les
+        # changements écrivent déjà l'état eux-mêmes. Le coordinator et le client cloud
+        # gardent les mêmes objets pour ce qui n'a pas changé : une comparaison d'identité suffit.
+        seen = (self.device, self.coordinator.last_update_success)
+        last, self._last_seen = self._last_seen, seen
+        if self._skip_unchanged_update and last is not None and last[0] is seen[0] and last[1] == seen[1]:
+            return
+        super()._handle_coordinator_update()
 
     @property
     def device(self):
@@ -76,9 +91,13 @@ class GoodHomeEntity(CoordinatorEntity[GoodHomeCoordinator]):
 
     @property
     def state_data(self):
-        """Champs « state » du radiateur, avec les valeurs en attente de confirmation."""
+        """Champs « state » du radiateur, avec les valeurs en attente de confirmation.
+
+        À lire seulement : sans valeur en attente, c'est le dictionnaire du coordinator lui-même.
+        """
         device = self.device
-        return {**(device["state"] if device else {}), **self._pending}
+        state = device["state"] if device else {}
+        return {**state, **self._pending} if self._pending else state
 
     def _with_pending(self, attributes):
         """Ajouter aux attributs les valeurs envoyées que le radiateur n'a pas encore confirmées."""

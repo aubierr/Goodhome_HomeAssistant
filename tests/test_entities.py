@@ -132,3 +132,74 @@ async def test_known_api_fields_are_not_repeated(hass, setup_integration):
 async def test_settings_are_configuration_entities(hass, setup_integration, platform, unique_id):
     entry = er.async_get(hass).async_get(entity_id(hass, platform, unique_id))
     assert entry.entity_category is EntityCategory.CONFIG
+
+
+def _count_state_updates():
+    """Compter les mises à jour d'entités que le coordinator transmet vraiment à Home Assistant."""
+    from unittest.mock import patch
+
+    from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+    return patch.object(CoordinatorEntity, "_handle_coordinator_update")
+
+
+async def test_unchanged_data_does_not_rewrite_entities(hass, setup_integration):
+    """Mêmes données (relecture 304) : seul le compteur d'énergie, qui suit le temps, se met à jour."""
+    coordinator = setup_integration.runtime_data.coordinator
+    entities = len(er.async_entries_for_config_entry(er.async_get(hass), setup_integration.entry_id))
+    assert entities > 10
+
+    with _count_state_updates() as handler:
+        coordinator.async_update_listeners()
+        coordinator.async_update_listeners()
+    # Un seul compteur d'énergie, appelé aux deux notifications ; les autres entités ont une première
+    # notification (rien de comparable avant), puis plus rien
+    first_round = handler.call_count
+    with _count_state_updates() as handler:
+        coordinator.async_update_listeners()
+    assert handler.call_count == 1, "seul le compteur d'énergie doit être écrit"
+    assert first_round >= 2
+
+
+async def test_changed_data_rewrites_entities(hass, setup_integration):
+    """Un événement push change les données du radiateur : les entités sont mises à jour."""
+    coordinator = setup_integration.runtime_data.coordinator
+    coordinator.async_update_listeners()  # mémoriser les données actuelles
+
+    coordinator.async_apply_push_event("report", {"objectType": "device", "objectId": D, "data": {"currentTemp": 21.4}})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(entity_id(hass, "sensor", f"goodhome_{D}_temperature")).state == "21.4"
+    assert hass.states.get(entity_id(hass, "climate", f"goodhome_climate_{D}")).attributes["current_temperature"] == 21.4
+
+
+async def test_availability_change_rewrites_entities(hass, setup_integration):
+    """Même objet de données, mais relecture échouée : les entités passent quand même indisponibles."""
+    coordinator = setup_integration.runtime_data.coordinator
+    coordinator.async_update_listeners()
+    temperature = entity_id(hass, "sensor", f"goodhome_{D}_temperature")
+    assert hass.states.get(temperature).state == "19.6"
+
+    coordinator.last_update_success = False
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+
+    assert hass.states.get(temperature).state == STATE_UNAVAILABLE
+
+
+async def test_state_data_is_shared_unless_a_command_is_pending(hass, setup_integration):
+    """Sans commande en attente, pas de copie de l'état ; avec une, l'état du coordinator reste intact."""
+    coordinator = setup_integration.runtime_data.coordinator
+    entity = next(
+        entity
+        for platform in hass.data["entity_components"].values()
+        if hasattr(platform, "entities")
+        for entity in platform.entities
+        if getattr(entity, "_device_id", None) == D and entity.unique_id == f"goodhome_climate_{D}"
+    )
+    assert entity.state_data is coordinator.data[D]["state"]
+
+    entity._pending["targetTemp"] = 22.5
+    shown = entity.state_data
+    assert shown["targetTemp"] == 22.5
+    assert coordinator.data[D]["state"]["targetTemp"] == 19
