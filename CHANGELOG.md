@@ -5,6 +5,12 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [Non publié]
+
+### Modifié
+- 📶 Bluetooth local : une relecture qui échoue (proxy ESP32 saturé, annonce manquée, radiateur lointain) ne passe plus le radiateur en erreur tout de suite. Les dernières valeurs sont gardées pendant 3 échecs d'affilée (environ 2 minutes) ; l'erreur n'est écrite dans le journal, et le radiateur indisponible, que si le Bluetooth reste coupé au-delà
+- 🔍 Bluetooth local : le récepteur (adaptateur ou proxy ESPHome) utilisé pour se connecter est écrit dans le journal (niveau debug), et dans le message « Cannot connect to radiator » en cas d'échec. Avec plusieurs proxys à portée, cela montre si la connexion passe par celui qui a appairé le radiateur
+
 ## [2.3.2] - 2026-12-08
 
 ### Corrigé

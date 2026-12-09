@@ -304,6 +304,13 @@ def _uses_bluez(device) -> bool:
     return isinstance(details, dict) and "path" in details
 
 
+def _describe_route(device) -> str:
+    """Adresse et récepteur (adaptateur ou proxy ESPHome) par lequel Home Assistant se connectera."""
+    details = getattr(device, "details", None)
+    source = details.get("source") if isinstance(details, dict) else None
+    return f"{getattr(device, 'address', '?')} via {source or 'unknown source'}"
+
+
 def _pairing_agent(device):
     """Agent d'appairage BlueZ pour un appareil vu par BlueZ, rien pour un proxy ESPHome."""
     if not _uses_bluez(device):
@@ -547,6 +554,9 @@ class GoodHomeBleClient:
         device = await _async_wait_device(
             self.hass, self.address, None, timeout=CONNECT_WAIT, active_scan=True, also_named=self.ble_name
         )
+        # Avec plusieurs proxys à portée, savoir lequel sert : il doit être celui qui a appairé le radiateur
+        route = _describe_route(device)
+        _LOGGER.debug("Connecting to radiator %s: %s", self.address, route)
         try:
             client = await establish_connection(
                 BleakClientWithServiceCache,
@@ -557,7 +567,9 @@ class GoodHomeBleClient:
             )
         except (BleakError, TimeoutError, OSError) as err:
             raise GoodHomeBleError(
-                _with_reachability(self.hass, f"Cannot connect to radiator {self.address}: {err}", self.address)
+                _with_reachability(
+                    self.hass, f"Cannot connect to radiator {self.address} ({route}): {err}", self.address
+                )
             ) from err
         # À travers un proxy ESPHome, le chiffrement se termine après la connexion : renvoyer plus longtemps
         await self._async_start(client, 1 if _uses_bluez(device) else PROXY_PAIRING_ATTEMPTS)

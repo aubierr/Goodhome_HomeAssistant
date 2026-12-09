@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CONFIRMATION_TIMEOUT, DOMAIN, UPDATE_INTERVAL
+from .const import BLE_TOLERATED_FAILURES, CONF_CONNECTION, CONFIRMATION_TIMEOUT, CONNECTION_LOCAL, DOMAIN, UPDATE_INTERVAL
 from .goodhome_api import GoodHomeAuthError, GoodHomeClient, GoodHomeError
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,14 +32,31 @@ class GoodHomeCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             update_interval=timedelta(seconds=UPDATE_INTERVAL),
         )
         self.client = client
+        self._failures = 0  # Relectures échouées d'affilée
 
     async def _async_update_data(self):
         try:
-            return await self.client.async_get_devices()
+            data = await self.client.async_get_devices()
         except GoodHomeAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except GoodHomeError as err:
+            self._failures += 1
+            if (
+                self.data
+                and self.config_entry.data.get(CONF_CONNECTION) == CONNECTION_LOCAL
+                and self._failures <= BLE_TOLERATED_FAILURES
+            ):
+                # Échec passager en Bluetooth : garder les dernières valeurs, sans erreur ni indisponibilité
+                _LOGGER.debug(
+                    "Bluetooth read failed (%s/%s), keeping the last values: %s",
+                    self._failures,
+                    BLE_TOLERATED_FAILURES,
+                    err,
+                )
+                return self.data
             raise UpdateFailed(str(err)) from err
+        self._failures = 0
+        return data
 
     @callback
     def async_apply_push_event(self, name, payload):

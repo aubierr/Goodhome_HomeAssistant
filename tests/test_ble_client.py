@@ -310,6 +310,40 @@ async def test_local_entry_does_not_wait_for_a_radiator_out_of_range(hass, radia
     assert climate.attributes["current_temperature"] == 19.0
 
 
+async def test_local_entry_keeps_values_through_passing_failures(hass, radiator):
+    from custom_components.goodhome.const import BLE_TOLERATED_FAILURES
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=SERIAL,
+        data={CONF_CONNECTION: CONNECTION_LOCAL, CONF_ADDRESS: ADDRESS, CONF_SERIAL: SERIAL},
+    )
+    entry.add_to_hass(hass)
+    await _async_setup_local(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    climate_id = entity_id(hass, "climate", f"goodhome_climate_{SERIAL}")
+    assert hass.states.get(climate_id).attributes["current_temperature"] == 19.0
+
+    with patch.object(coordinator.client, "async_get_devices", side_effect=GoodHomeBleError("no answer")):
+        # Échecs passagers : dernières valeurs gardées, radiateur toujours disponible
+        for _ in range(BLE_TOLERATED_FAILURES):
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert coordinator.last_update_success
+            assert hass.states.get(climate_id).attributes["current_temperature"] == 19.0
+        # Radiateur perdu pour de bon : erreur, indisponible
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert not coordinator.last_update_success
+        assert hass.states.get(climate_id).state == "unavailable"
+
+    # Retour du radiateur : le compteur d'échecs repart de zéro
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    with patch.object(coordinator.client, "async_get_devices", side_effect=GoodHomeBleError("no answer")):
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+
+
 def test_fake_radiator_is_json_serializable():
     # Garde-fou : les messages simulés sont du JSON valide, comme sur le vrai radiateur
     json.dumps(RADIATOR_VALUES)
