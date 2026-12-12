@@ -5,6 +5,11 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.3.5] - 2026-12-12
+
+### Modifié
+- 📶 Bluetooth local : après un redémarrage de Home Assistant, plus d'erreur « Error fetching goodhome data » tant que le radiateur n'a pas encore répondu une première fois (proxys pas encore reconnectés, radiateur pas encore réentendu, chiffrement lent à travers un proxy). Les échecs ne sont écrits qu'en debug et les entités restent indisponibles en attendant. Si le radiateur n'a toujours pas répondu 10 minutes après le démarrage, l'erreur est écrite comme avant
+
 ## [2.3.4] - 2026-12-09
 
 ### Modifié
