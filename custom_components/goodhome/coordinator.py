@@ -1,6 +1,7 @@
 """Coordinator GoodHome : relecture de l'API et événements temps réel."""
 import asyncio
 import logging
+import time
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -8,7 +9,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import BLE_TOLERATED_FAILURES, CONF_CONNECTION, CONFIRMATION_TIMEOUT, CONNECTION_LOCAL, DOMAIN, UPDATE_INTERVAL
+from .const import BLE_STARTUP_GRACE, BLE_TOLERATED_FAILURES, CONF_CONNECTION, CONFIRMATION_TIMEOUT, CONNECTION_LOCAL, DOMAIN, UPDATE_INTERVAL
 from .goodhome_api import GoodHomeAuthError, GoodHomeClient, GoodHomeError
 
 _LOGGER = logging.getLogger(__name__)
@@ -33,6 +34,7 @@ class GoodHomeCoordinator(DataUpdateCoordinator[dict[str, dict]]):
         )
         self.client = client
         self._failures = 0  # Relectures échouées d'affilée
+        self._started = time.monotonic()
 
     async def _async_update_data(self):
         try:
@@ -41,11 +43,13 @@ class GoodHomeCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except GoodHomeError as err:
             self._failures += 1
-            if (
-                self.data
-                and self.config_entry.data.get(CONF_CONNECTION) == CONNECTION_LOCAL
-                and self._failures <= BLE_TOLERATED_FAILURES
-            ):
+            local = self.config_entry.data.get(CONF_CONNECTION) == CONNECTION_LOCAL
+            if local and not self.data and time.monotonic() - self._started < BLE_STARTUP_GRACE:
+                # Juste après un démarrage, le radiateur n'a encore jamais répondu : échec attendu,
+                # sans erreur dans le journal. Ses entités restent indisponibles en attendant
+                _LOGGER.debug("Radiator not reached yet since startup (attempt %s): %s", self._failures, err)
+                return self.data
+            if local and self.data and self._failures <= BLE_TOLERATED_FAILURES:
                 # Échec passager en Bluetooth : garder les dernières valeurs, sans erreur ni indisponibilité
                 _LOGGER.debug(
                     "Bluetooth read failed (%s/%s), keeping the last values: %s",

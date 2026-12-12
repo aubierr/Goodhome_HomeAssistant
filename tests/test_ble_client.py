@@ -297,7 +297,8 @@ async def test_local_entry_does_not_wait_for_a_radiator_out_of_range(hass, radia
     # Le démarrage n'attend pas le radiateur : l'entrée se charge, sans entité pour l'instant
     await _async_setup_local(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
-    assert not entry.runtime_data.coordinator.last_update_success
+    # Pas encore de réponse depuis le démarrage : attendu, sans erreur
+    assert entry.runtime_data.coordinator.last_update_success
     from homeassistant.helpers import entity_registry as er
 
     assert er.async_get(hass).async_get_entity_id("climate", DOMAIN, f"goodhome_climate_{SERIAL}") is None
@@ -342,6 +343,30 @@ async def test_local_entry_keeps_values_through_passing_failures(hass, radiator)
     with patch.object(coordinator.client, "async_get_devices", side_effect=GoodHomeBleError("no answer")):
         await coordinator.async_refresh()
         assert coordinator.last_update_success
+
+
+async def test_local_entry_reports_a_radiator_never_reached_after_the_startup_grace(hass, radiator, caplog):
+    from custom_components.goodhome.const import BLE_STARTUP_GRACE
+
+    radiator.answer = False
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=SERIAL,
+        data={CONF_CONNECTION: CONNECTION_LOCAL, CONF_ADDRESS: ADDRESS, CONF_SERIAL: SERIAL},
+    )
+    entry.add_to_hass(hass)
+    await _async_setup_local(hass, entry)
+    coordinator = entry.runtime_data.coordinator
+    with patch.object(coordinator.client, "async_get_devices", side_effect=GoodHomeBleError("no answer")):
+        # Après un redémarrage, tant que le radiateur n'a jamais répondu : aucune erreur écrite
+        for _ in range(5):
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+        assert "Error fetching" not in caplog.text
+        # Toujours rien après le délai de grâce : l'erreur est écrite
+        coordinator._started -= BLE_STARTUP_GRACE
+        await coordinator.async_refresh()
+        assert not coordinator.last_update_success
+        assert "Error fetching" in caplog.text
 
 
 def test_fake_radiator_is_json_serializable():
