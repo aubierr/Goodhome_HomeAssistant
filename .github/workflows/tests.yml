@@ -41,6 +41,7 @@ jobs:
             os: ubuntu-latest
             python: "3.14"
             install: pip install --upgrade pytest-homeassistant-custom-component
+            bluetooth_ha: true
     steps:
       # Actions épinglées par SHA de commit (v4 et v5)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -50,6 +51,19 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_test.txt
       - run: ${{ matrix.install }}
+      # Le kit de test ne fixe pas les bibliothèques Bluetooth : pip prend les plus
+      # récentes, parfois incompatibles. On installe celles prévues par ce Home Assistant.
+      - name: Versions Bluetooth de Home Assistant
+        if: matrix.bluetooth_ha
+        run: |
+          python - <<'EOF' > bluetooth.txt
+          import json
+          from importlib.resources import files
+          manifest = files("homeassistant") / "components/bluetooth/manifest.json"
+          print(*json.loads(manifest.read_text())["requirements"], sep="\n")
+          EOF
+          cat bluetooth.txt
+          pip install -r bluetooth.txt
       # Versions réellement testées, pour reproduire un échec
       - run: pip list
       - run: python -m pytest -q
