@@ -6,12 +6,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-# Importer notre paquet en premier : sinon Home Assistant trouve celui du dossier
-# de test de pytest-homeassistant-custom-component et ne voit pas goodhome
+# Importer notre paquet en premier : sinon Home Assistant trouve celui
+# du kit de test et ne voit pas goodhome
 import custom_components  # noqa: F401
 from custom_components.goodhome.const import DOMAIN
 from custom_components.goodhome.goodhome_api import BASE_URL
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from .kit import MockConfigEntry
 
 EMAIL = "user@example.com"
 PASSWORD = "secret"

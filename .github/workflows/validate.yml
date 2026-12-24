@@ -30,10 +30,10 @@ jobs:
           - name: minimum
             python: "3.12"
             requirements: -r requirements_test.txt
-          # Dernière version de Home Assistant
+          # Dernière version de Home Assistant (kit de test officiel)
           - name: latest
             python: "3.14"
-            requirements: pytest-homeassistant-custom-component
+            requirements: pytest-homeassistant[bluetooth] pytest-cov
     name: tests (${{ matrix.name }})
     steps:
       - uses: actions/checkout@v5

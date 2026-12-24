@@ -36,11 +36,11 @@ jobs:
             os: windows-latest
             python: "3.12"
             install: pip install -r requirements_test.txt
-          # Dernier kit de test, sans les pins de requirements_test.txt
+          # Kit de test officiel, publié avec chaque version de Home Assistant (Python 3.14)
           - name: HA récent (Linux)
             os: ubuntu-latest
             python: "3.14"
-            install: pip install --upgrade pytest-homeassistant-custom-component
+            install: pip install --upgrade "pytest-homeassistant[bluetooth]"
             bluetooth_ha: true
     steps:
       # Actions épinglées par SHA de commit
@@ -51,7 +51,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_test.txt
       - run: ${{ matrix.install }}
-      # Le kit de test ne fixe pas les bibliothèques Bluetooth : pip prend les plus
+      # Le kit de test ne fixe pas toutes les bibliothèques Bluetooth : pip prend les plus
       # récentes, parfois incompatibles. On installe celles prévues par ce Home Assistant.
       - name: Versions Bluetooth de Home Assistant
         if: matrix.bluetooth_ha

@@ -212,7 +212,7 @@ async def test_local_flow_waits_for_a_radiator_in_pairing_mode(hass, bluetooth_s
 
 
 async def test_local_flow_hides_configured_radiators(hass, discovered):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from .kit import MockConfigEntry
 
     MockConfigEntry(domain=DOMAIN, unique_id=SERIAL, data={"connection": "local", "ble_name": "GOODHOME-0001"}).add_to_hass(hass)
     result = await _local_form(hass)
@@ -235,7 +235,7 @@ async def test_bluetooth_discovery_goes_to_pairing(hass, discovered, mock_pair, 
 
 
 async def test_pairing_existing_radiator_updates_address(hass, discovered, mock_pair):
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from .kit import MockConfigEntry
 
     entry = MockConfigEntry(domain=DOMAIN, unique_id=SERIAL, data={"connection": "local", "address": "old"})
     entry.add_to_hass(hass)
@@ -265,7 +265,7 @@ async def test_local_flow_explains_pairing_errors(hass, discovered, mock_pair, e
 async def test_local_flow_names_paired_radiators_and_hides_added_ones(hass):
     from types import SimpleNamespace
 
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from .kit import MockConfigEntry
 
     # Radiateurs déjà appairés : annoncés sous leur adresse fixe, sans nom
     announced = {"4C:11:AE:00:00:06": "4C:11:AE:00:00:06", FIXED_ADDRESS: FIXED_ADDRESS}

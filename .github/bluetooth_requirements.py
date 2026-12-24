@@ -1,6 +1,6 @@
 """Affiche les versions Bluetooth prévues par le Home Assistant installé.
 
-Le kit de test ne les fixe pas : pip prend les plus récentes, parfois incompatibles.
+Le kit de test ne les fixe pas toutes : pip prend les plus récentes, parfois incompatibles.
 """
 
 import json

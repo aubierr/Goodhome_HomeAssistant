@@ -2,7 +2,7 @@
 import aiohttp
 import pytest
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+from .kit import AiohttpClientMockResponse
 
 from custom_components.goodhome.goodhome_api import GoodHomeAuthError, GoodHomeClient
 

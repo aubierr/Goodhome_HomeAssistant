@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from .kit import MockConfigEntry
 
 from custom_components.goodhome.ble import FrameDecoder, build_frame, split_chunks
 from custom_components.goodhome.ble_client import GoodHomeBleClient, GoodHomeBleError

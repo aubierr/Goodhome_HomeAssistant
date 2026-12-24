@@ -6,7 +6,7 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from .kit import async_fire_time_changed
 
 from custom_components.goodhome.const import CONFIRMATION_TIMEOUT, DEBOUNCE_DELAY, DOMAIN
 
