@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # Une seule pull request par mois pour toutes les actions
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]

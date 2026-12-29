@@ -2,7 +2,18 @@ name: Validate
 
 on:
   push:
+    # Pas les tags : le workflow Release y lance déjà ces vérifications
+    branches: ["**"]
   pull_request:
+  schedule:
+    # Chaque lundi : détecte les cassures dues aux nouvelles versions de Home Assistant
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+  # Appelé par le workflow Release
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   hassfest:
