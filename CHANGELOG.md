@@ -5,6 +5,15 @@ Toutes les modifications notables de ce projet seront documentées dans ce fichi
 Le format est basé sur [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/),
 et ce projet adhère au [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [2.3.6] - 2026-12-29
+
+Aucun changement de code par rapport à 2.3.5 : cette version prépare la soumission au Marketplace de Home Assistant (HACS).
+
+### Modifié
+- 👷 CI : la validation HACS passe sans aucune vérification ignorée (description, topics, issues et icônes compris)
+- 👷 CI : tests avec le kit officiel de Home Assistant et les versions Bluetooth qu'il prévoit, release publiée automatiquement à partir du tag
+- 🐛 Les issues GitHub sont ouvertes : le lien de signalement de l'intégration fonctionne
+
 ## [2.3.5] - 2026-12-12
 
 ### Modifié
