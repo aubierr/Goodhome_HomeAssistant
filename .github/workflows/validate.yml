@@ -28,8 +28,6 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          # Réglages du dépôt GitHub, désactivés par défaut sur un fork
-          ignore: brands topics description issues
 
   tests:
     runs-on: ubuntu-latest
